@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795126623993,
+      "tag": "0000_pdfs_onboarding_pause",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795128889627,
+      "tag": "0001_tighten_content_read_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795128956680,
+      "tag": "0002_restrict_activity_audio_reads",
+      "breakpoints": true
+    }
+  ]
+}

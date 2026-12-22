@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "activities audio readable when published" ON storage.objects;
+CREATE POLICY "activities audio readable by admins" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'activities' AND public.has_role(auth.uid(),'admin'));

@@ -1,0 +1,1 @@
+ALTER TABLE public.activity_flow_steps ADD COLUMN IF NOT EXISTS fixed_item_id uuid;

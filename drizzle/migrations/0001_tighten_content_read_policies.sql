@@ -1,0 +1,16 @@
+DROP POLICY IF EXISTS "subcategories readable by authenticated" ON public.activity_subcategories;
+CREATE POLICY "subcategories readable by authenticated" ON public.activity_subcategories FOR SELECT TO authenticated USING (is_active OR public.has_role(auth.uid(),'admin'));
+DROP POLICY IF EXISTS "flows readable by authenticated" ON public.activity_flows;
+CREATE POLICY "flows readable by authenticated" ON public.activity_flows FOR SELECT TO authenticated USING (is_active OR public.has_role(auth.uid(),'admin'));
+DROP POLICY IF EXISTS "flow steps readable by authenticated" ON public.activity_flow_steps;
+CREATE POLICY "flow steps readable by authenticated" ON public.activity_flow_steps FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin') OR EXISTS (SELECT 1 FROM public.activity_flows f WHERE f.id = flow_id AND f.is_active));
+DROP POLICY IF EXISTS "menu system items readable" ON public.menu_system_items;
+CREATE POLICY "menu system items readable" ON public.menu_system_items FOR SELECT TO authenticated USING (is_visible OR public.has_role(auth.uid(),'admin'));
+DROP POLICY IF EXISTS "Authenticated read event definitions" ON public.event_definitions;
+CREATE POLICY "Authenticated read event definitions" ON public.event_definitions FOR SELECT TO authenticated USING (is_active OR public.has_role(auth.uid(),'admin'));
+DROP POLICY IF EXISTS "challenges readable" ON public.challenges;
+CREATE POLICY "challenges readable" ON public.challenges FOR SELECT TO authenticated USING (is_active OR public.has_role(auth.uid(),'admin'));
+DROP POLICY IF EXISTS "challenge_days readable" ON public.challenge_days;
+CREATE POLICY "challenge_days readable" ON public.challenge_days FOR SELECT TO authenticated USING (public.has_role(auth.uid(),'admin') OR EXISTS (SELECT 1 FROM public.challenges c WHERE c.id = challenge_id AND c.is_active));
+DROP POLICY IF EXISTS "rewards readable" ON public.rewards;
+CREATE POLICY "rewards readable" ON public.rewards FOR SELECT TO authenticated USING (is_active OR public.has_role(auth.uid(),'admin'));

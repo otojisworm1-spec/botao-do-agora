@@ -1,0 +1,1 @@
+UPDATE public.subscriptions SET plan_code='pro', status='active', current_period_end=now() + interval '1 year', updated_at=now() WHERE user_id='cb7ef569-f7a9-465a-8e63-3dc9b4843626';
