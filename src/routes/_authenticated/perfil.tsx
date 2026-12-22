@@ -264,11 +264,16 @@ function PasswordCard({ currentEmail }: { currentEmail: string }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Contas com 2FA: o Supabase só troca a senha com o código do autenticador.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
 
   const reset = () => {
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
+    setMfaCode("");
+    setNeedsCode(false);
     setError(null);
   };
 
@@ -286,14 +291,27 @@ function PasswordCard({ currentEmail }: { currentEmail: string }) {
     }
     setSaving(true);
     try {
+      // O e-mail do login é a fonte certa; o do perfil pode estar vazio.
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData.user?.email ?? currentEmail;
+      if (!email) {
+        setError("Não foi possível confirmar sua conta. Saia e entre de novo.");
+        return;
+      }
       const { error: err } = await supabase.auth.signInWithPassword({
-        email: currentEmail,
+        email,
         password: currentPassword,
       });
       if (err) {
-        setError("A senha atual está incorreta.");
+        setError(
+          err.code === "invalid_credentials"
+            ? "A senha atual está incorreta."
+            : "Não foi possível conferir a senha agora. Tente de novo em instantes.",
+        );
         return;
       }
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      setNeedsCode(aal?.nextLevel === "aal2" && aal?.currentLevel !== "aal2");
       setConfirmOpen(true);
     } finally {
       setSaving(false);
@@ -303,16 +321,28 @@ function PasswordCard({ currentEmail }: { currentEmail: string }) {
   const doChange = async () => {
     setSaving(true);
     try {
+      if (needsCode) {
+        const { data: factors } = await supabase.auth.mfa.listFactors();
+        const factor = factors?.totp.find((f) => f.status === "verified");
+        const { error: codeErr } = factor
+          ? await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: mfaCode.trim() })
+          : { error: new Error("sem fator") };
+        if (codeErr) {
+          setError("Código do autenticador inválido. Confira o app e tente de novo.");
+          return;
+        }
+      }
       const { error: err } = await supabase.auth.updateUser({ password: newPassword });
       if (err) {
+        setConfirmOpen(false);
         setError("Não foi possível alterar a senha. Tente novamente.");
         return;
       }
+      setConfirmOpen(false);
       reset();
       setEditing(false);
       toast.success("Senha alterada com sucesso.");
     } finally {
-      setConfirmOpen(false);
       setSaving(false);
     }
   };
@@ -378,10 +408,24 @@ function PasswordCard({ currentEmail }: { currentEmail: string }) {
               Você usará a nova senha no próximo acesso.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {needsCode && (
+            <div className="space-y-2">
+              <Label htmlFor="mfa-code-senha">Código do app autenticador</Label>
+              <Input
+                id="mfa-code-senha"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={mfaCode}
+                onChange={(e) => { setMfaCode(e.target.value.replace(/\D/g, "")); setError(null); }}
+              />
+              {error && <p className="text-sm text-destructive">{error}</p>}
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>Não</AlertDialogCancel>
             <AlertDialogAction
-              disabled={saving}
+              disabled={saving || (needsCode && mfaCode.length !== 6)}
               onClick={(e) => { e.preventDefault(); void doChange(); }}
             >
               Sim, alterar
